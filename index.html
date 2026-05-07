@@ -380,8 +380,9 @@
               programs. We define two novel metrics, <span class="hl-prec">edit-level precision</span> and
               <span class="hl-recall">bug-level recall</span>, which measure how many necessary edits are made
               and how many bugs are resolved. We release two evaluation benchmarks:
-              <strong>PDB-Single-Hard</strong> (5,751 single-line bug examples) and <strong>PDB-Multi</strong>
-              (256 contiguous 2&ndash;4 line bug examples).
+              <strong>PDB-Single-Hard</strong> (5,751 single-line bug examples) and <strong>PDB-Wild</strong>
+              (484 examples = 256 multi-line synthesized bugs from BigCodeBench and LiveCodeBench
+              $\cup$ 228 real-world repository bugs from SWE-bench).
             </p>
             <p>
               Experiments show that frontier models, such as GPT-5.1-Codex and DeepSeek-V3.2-Thinking, achieve
@@ -404,12 +405,14 @@
           <h2 class="title is-3">Datasets</h2>
           <div class="content has-text-justified">
             <p>
-              We release two evaluation sets built with the PDB generation and evaluation pipeline, both sourced
-              from two existing coding benchmarks:
+              We release two evaluation sets built with the PDB generation and evaluation pipeline, sourced
+              from three existing coding benchmarks:
               <strong><a href="https://bigcode-bench.github.io/" target="_blank">BigCodeBench</a></strong>
-              (API usage) and
+              (API usage),
               <strong><a href="https://livecodebench.github.io/" target="_blank">LiveCodeBench</a></strong>
-              (algorithmic reasoning).
+              (algorithmic reasoning), and
+              <strong><a href="https://www.swebench.com/" target="_blank">SWE-bench</a></strong>
+              (real-world repository-level software engineering).
             </p>
             <ul>
               <li>
@@ -418,9 +421,9 @@
                 reference models.
               </li>
               <li>
-                <strong>PDB-Multi</strong> &mdash; 256 examples where each bug is a contiguous 2&ndash;4 line
-                block, drawn from longer programs (&ge; 35 lines) with an atomicity filter applied to reject
-                compound-dependent bugs.
+                <strong>PDB-Wild</strong> &mdash; 484 examples covering both synthesized multi-line bugs
+                (256 contiguous 2&ndash;4 line bug blocks from BigCodeBench and LiveCodeBench, atomicity-filtered)
+                and real-world bugs (228 examples from SWE-bench repositories).
               </li>
             </ul>
           </div>
@@ -450,9 +453,10 @@
           <div class="key-finding">
             Model rankings on <span class="hl-prec">debugging precision</span> differ
             strikingly from rankings on the
-            <span class="hl-unit">unit-test pass rate</span>. This discrepancy persists across both
-            <strong>PDB-Single-Hard</strong> and the multi-line <strong>PDB-Multi</strong> benchmark, 
-            <span class="hl-gap">indicating that increasing bug granularity does not mitigate the gap</span>.
+            <span class="hl-unit">unit-test pass rate</span>. The discrepancy persists across both
+            <strong>PDB-Single-Hard</strong> (single-line bugs) and <strong>PDB-Wild</strong>
+            (multi-line synthesized bugs $\cup$ real-world repository bugs from SWE-bench),
+            <span class="hl-gap">indicating that neither bug granularity nor real-world provenance closes the gap</span>.
           </div>
 
           <p style="font-size: 1.05rem; text-align: center; color: #4b5563; margin: 0.5rem 0 1.25rem;">
@@ -469,7 +473,7 @@
             </div>
             <div class="column">
               <h3 style="text-align: center; font-weight: 600; margin-bottom: 0.5rem; color: #1a202c;">
-                PDB-Multi (multi-line)
+                PDB-Wild (multi-line + repository-level)
               </h3>
               <div id="multi-scatter" class="scatter-chart"></div>
             </div>
@@ -589,16 +593,17 @@
       { m: "DeepSeek-V3.2-Thinking",  p: 45.0, u: 79.0 },
       { m: "GPT-5.1-Codex",           p: 39.7, u: 76.1 },
     ];
+    // PDB-Wild: union-weighted across the 256 multi-line and 228 SWE-bench
+    // partitions (n=484 total). Same 8 models as the paper's Table 1 (Wild).
     const multiData = [
-      { m: "Claude-Sonnet-4.5",       p: 65.9, u: 64.8 },
-      { m: "Qwen3-Coder-480B",        p: 58.2, u: 56.6 },
-      { m: "Gemini-2.5-Pro",          p: 57.8, u: 72.7 },
-      { m: "Kimi-K2-Instruct",        p: 43.4, u: 44.1 },
-      { m: "Grok-Code-Fast",          p: 41.6, u: 41.8 },
-      { m: "Kimi-K2-Thinking",        p: 30.3, u: 71.1 },
-      { m: "DeepSeek-V3.2-Thinking",  p: 30.0, u: 77.3 },
-      { m: "GPT-5.1-Codex",           p: 27.9, u: 77.0 },
-      { m: "DeepSeek-V3.2",           p: 25.5, u: 50.0 },
+      { m: "Claude-Opus-4.7",          p: 71.6, u: 62.2 },
+      { m: "Gemini-3.1-Pro-Preview",   p: 69.9, u: 74.8 },
+      { m: "Claude-Sonnet-4.5",        p: 59.4, u: 58.0 },
+      { m: "GPT-5.5",                  p: 54.8, u: 71.5 },
+      { m: "Gemini-2.5-Pro",           p: 51.4, u: 61.3 },
+      { m: "Qwen3.6-plus",             p: 43.3, u: 59.5 },
+      { m: "Kimi-K2.6",                p: 41.0, u: 51.1 },
+      { m: "GPT-5.1-Codex",            p: 30.8, u: 62.8 },
     ];
 
     function renderScatter(domId, data, axisRanges) {
@@ -642,7 +647,7 @@
     }
 
     renderScatter('hard-scatter',  hardData,  { p: [35, 80], u: [55, 85] });
-    renderScatter('multi-scatter', multiData, { p: [20, 75], u: [40, 82] });
+    renderScatter('multi-scatter', multiData, { p: [25, 80], u: [50, 80] });
   </script>
 
 </body>

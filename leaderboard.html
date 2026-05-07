@@ -340,9 +340,9 @@
     </p>
 
     <!-- ================================================================= -->
-    <!-- PDB-Single-Hard Leaderboard                                        -->
+    <!-- PDB-Single Leaderboard                                        -->
     <!-- ================================================================= -->
-    <h2 class="section-title">PDB-Single-Hard Leaderboard</h2>
+    <h2 class="section-title">PDB-Single Leaderboard</h2>
     <p class="section-subtitle">&nbsp;</p>
 
     <div class="table-container">
@@ -382,10 +382,12 @@
     <div id="single-hard-chart" class="chart"></div>
 
     <!-- ================================================================= -->
-    <!-- PDB-Multi Leaderboard                                              -->
+    <!-- PDB-Wild Leaderboard                                              -->
     <!-- ================================================================= -->
-    <h2 class="section-title">PDB-Multi Leaderboard</h2>
-    <p class="section-subtitle">&nbsp;</p>
+    <h2 class="section-title">PDB-Wild Leaderboard</h2>
+    <p class="section-subtitle">
+      484 examples = 256 multi-line synthesized bugs (BigCodeBench + LiveCodeBench) + 228 real-world repository bugs (SWE-bench).
+    </p>
 
     <div class="table-container">
       <table class="table table-hover leaderboard-table" data-section="multi">
@@ -447,21 +449,26 @@
 
     // --- Shared model link registry ------------------------------------
     const modelLinks = {
-      "Claude-Sonnet-4.5": "https://www.anthropic.com/claude/sonnet",
-      "Gemini-2.5-Pro": "https://deepmind.google/technologies/gemini/pro/",
-      "Qwen3-Coder-480B": "https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct",
-      "Kimi-K2-Instruct": "https://huggingface.co/moonshotai/Kimi-K2-Instruct",
-      "Grok-Code-Fast": "https://x.ai/news/grok-code-fast-1",
-      "Kimi-K2-Thinking": "https://huggingface.co/moonshotai/Kimi-K2-Thinking",
-      "DeepSeek-V3.2": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2",
-      "DeepSeek-V3.2-Thinking": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2",
-      "GPT-5.1-Codex": "https://platform.openai.com/docs/models/gpt-5.1-codex",
+      "Claude-Sonnet-4.5":       "https://www.anthropic.com/claude/sonnet",
+      "Claude-Opus-4.7":         "https://www.anthropic.com/claude/opus",
+      "Gemini-2.5-Pro":          "https://deepmind.google/technologies/gemini/pro/",
+      "Gemini-3.1-Pro-Preview":  "https://deepmind.google/technologies/gemini/pro/",
+      "Qwen3-Coder-480B":        "https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "Qwen3.6-plus":            "https://qwenlm.github.io/",
+      "Kimi-K2-Instruct":        "https://huggingface.co/moonshotai/Kimi-K2-Instruct",
+      "Kimi-K2-Thinking":        "https://huggingface.co/moonshotai/Kimi-K2-Thinking",
+      "Kimi-K2.6":               "https://huggingface.co/moonshotai",
+      "Grok-Code-Fast":          "https://x.ai/news/grok-code-fast-1",
+      "DeepSeek-V3.2":           "https://huggingface.co/deepseek-ai/DeepSeek-V3.2",
+      "DeepSeek-V3.2-Thinking":  "https://huggingface.co/deepseek-ai/DeepSeek-V3.2",
+      "GPT-5.1-Codex":           "https://platform.openai.com/docs/models/gpt-5.1-codex",
+      "GPT-5.5":                 "https://platform.openai.com/docs/models",
     };
 
     const attachLink = row => ({ ...row, link: modelLinks[row.model] || "#" });
 
     // --- Leaderboard data ----------------------------------------------
-    // PDB-Single-Hard: from paper Table (main_results.tex, pdb-hard split).
+    // PDB-Single: from paper Table (main_results.tex, pdb-hard split).
     const singleHardData = [
       { model: "Claude-Sonnet-4.5",       precision: 71.8, recall: 81.4, unit: 75.7 },
       { model: "Gemini-2.5-Pro",          precision: 71.4, recall: 83.5, unit: 78.1 },
@@ -474,18 +481,18 @@
       { model: "GPT-5.1-Codex",           precision: 39.7, recall: 71.7, unit: 76.1 },
     ].map(attachLink);
 
-    // PDB-Multi: union-weighted P/R/U across BCB (n=37) + LCB (n=219),
-    // presented as percentages to match the single-hard table.
+    // PDB-Wild: union-weighted P/R/U across the multi-line subset
+    // (BigCodeBench n=37 + LiveCodeBench n=219) and the SWE-bench partition
+    // (n=228), total n=484.
     const multiData = [
-      { model: "Claude-Sonnet-4.5",       precision: 65.9, recall: 73.9, unit: 64.8 },
-      { model: "Qwen3-Coder-480B",        precision: 58.2, recall: 67.3, unit: 56.6 },
-      { model: "Gemini-2.5-Pro",          precision: 57.8, recall: 73.2, unit: 72.7 },
-      { model: "Kimi-K2-Instruct",        precision: 43.4, recall: 57.9, unit: 44.1 },
-      { model: "Grok-Code-Fast",          precision: 41.6, recall: 48.4, unit: 41.8 },
-      { model: "Kimi-K2-Thinking",        precision: 30.3, recall: 49.0, unit: 71.1 },
-      { model: "DeepSeek-V3.2-Thinking",  precision: 30.0, recall: 47.9, unit: 77.3 },
-      { model: "GPT-5.1-Codex",           precision: 27.9, recall: 59.4, unit: 77.0 },
-      { model: "DeepSeek-V3.2",           precision: 25.5, recall: 38.9, unit: 50.0 },
+      { model: "Claude-Opus-4.7",          precision: 71.6, recall: 76.0, unit: 62.2 },
+      { model: "Gemini-3.1-Pro-Preview",   precision: 69.9, recall: 76.4, unit: 74.8 },
+      { model: "Claude-Sonnet-4.5",        precision: 59.4, recall: 67.1, unit: 58.0 },
+      { model: "GPT-5.5",                  precision: 54.8, recall: 74.4, unit: 71.5 },
+      { model: "Gemini-2.5-Pro",           precision: 51.4, recall: 61.5, unit: 61.3 },
+      { model: "Qwen3.6-plus",             precision: 43.3, recall: 53.2, unit: 59.5 },
+      { model: "Kimi-K2.6",                precision: 41.0, recall: 57.4, unit: 51.1 },
+      { model: "GPT-5.1-Codex",            precision: 30.8, recall: 50.6, unit: 62.8 },
     ].map(attachLink);
 
     // --- Shared helpers -------------------------------------------------
@@ -708,7 +715,7 @@
 
     // --- Wire both sections --------------------------------------------
     // NOTE: [design thought] Axis ranges are set per-section because the two
-    // datasets have different spreads (e.g. PDB-Multi precision ranges from
+    // datasets have different spreads (e.g. PDB-Wild precision ranges from
     // ~55-76, which the single-hard ranges of 35-80 would waste space on).
     createLeaderboard({
       data: singleHardData,
@@ -725,7 +732,7 @@
       bodyId: 'multi-body',
       chartId: 'multi-chart',
       plotPrefix: 'multi',
-      axisRanges: { precision: [20, 70], recall: [35, 80], unit: [40, 80] },
+      axisRanges: { precision: [25, 80], recall: [45, 80], unit: [50, 80] },
     });
   </script>
 
