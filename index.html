@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="Precise Debugging Benchmark: Is Your Model Debugging or Regenerating?">
+  <meta name="keywords" content="debugging, LLM, code, benchmark, precision, recall">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>🎯 PDB: Precise Debugging Benchmark</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Inter:400,500,600,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+  <style>
+    /* Navigation Header */
+    .main-nav {
+      background: #ffffff !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      padding: 1rem 0 !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 1000 !important;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1) !important;
+    }
+
+    .nav-container {
+      max-width: 1200px !important;
+      margin: 0 auto !important;
+      padding: 0 2rem !important;
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+    }
+
+    .nav-brand {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.75rem !important;
+      font-weight: 700 !important;
+      color: #0f172a !important;
+      text-decoration: none !important;
+    }
+
+    .nav-links {
+      display: flex !important;
+      gap: 2rem !important;
+      align-items: center !important;
+    }
+
+    .nav-link {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.125rem !important;
+      font-weight: 500 !important;
+      color: #64748b !important;
+      text-decoration: none !important;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: #2563eb !important;
+      background: #f1f5f9;
+    }
+
+    .nav-link.active {
+      color: #2563eb !important;
+      background: #eff6ff;
+      font-weight: 600 !important;
+    }
+
+    /* Enhanced body and content font sizes */
+    body {
+      font-family: Inter, sans-serif !important;
+      font-size: 18px !important;
+    }
+
+    .title.is-1.publication-title {
+      font-family: Inter, sans-serif !important;
+      font-size: 2.75rem !important;
+      font-weight: 700 !important;
+      line-height: 1.2 !important;
+      letter-spacing: -0.025em !important;
+      color: #1a202c !important;
+    }
+
+    .title.is-3 {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.75rem !important;
+      font-weight: 600 !important;
+      color: #1a202c !important;
+      text-align: center !important;
+    }
+
+    .is-size-5.publication-authors {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.125rem !important;
+      font-weight: 500 !important;
+    }
+
+    .subtitle {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.25rem !important;
+      font-weight: 500 !important;
+      line-height: 1.6 !important;
+    }
+
+    .content p {
+      font-family: Inter, sans-serif !important;
+      font-size: 1.125rem !important;
+      line-height: 1.7 !important;
+    }
+
+    .button {
+      font-family: Inter, sans-serif !important;
+      font-size: 1rem !important;
+      font-weight: 500 !important;
+    }
+
+    .author-block {
+      display: inline-block;
+    }
+
+    .publication-links {
+      margin-top: 1.5rem;
+    }
+
+    .publication-links .button {
+      margin: 0.25rem;
+    }
+
+    .teaser-text {
+      font-size: 1.25rem;
+      line-height: 1.8;
+      color: #374151;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .teaser-text strong {
+      color: #1a202c;
+    }
+
+    .section-divider {
+      border-top: 1px solid #e5e7eb;
+      margin: 2rem 0;
+    }
+
+    .figure-caption {
+      font-size: 0.95rem;
+      color: #6b7280;
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    /* Colored highlight spans for key findings */
+    .hl-prec {
+      color: #7c3aed;  /* violet — precision */
+      font-weight: 600;
+    }
+    .hl-unit {
+      color: #2563eb;  /* blue — unit-test pass rate */
+      font-weight: 600;
+    }
+    .hl-recall {
+      color: #059669;  /* green — recall */
+      font-weight: 600;
+    }
+    .hl-gap {
+      background: linear-gradient(120deg, #fef3c7 0%, #fde68a 100%);
+      padding: 0.05em 0.3em;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #7c2d12;
+    }
+
+    /* Callout box for the headline finding */
+    .key-finding {
+      background: linear-gradient(135deg, #fafafa 0%, #f3f4f6 100%);
+      border-left: 4px solid #c4b5fd;
+      padding: 1.25rem 1.5rem;
+      margin: 1.5rem 0;
+      border-radius: 8px;
+      font-size: 1.15rem;
+      line-height: 1.65;
+    }
+    .key-finding .kf-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #7c3aed;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    /* Ablation box: same shape as key-finding but a different accent. */
+    .ablation-box {
+      background: linear-gradient(135deg, #fafafa 0%, #f3f4f6 100%);
+      border-left: 4px solid #67e8f9;
+      padding: 1.1rem 1.4rem;
+      margin: 1.25rem 0 1rem;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+    .ablation-box .ab-title {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0891b2;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+    .ablation-box .ab-heading {
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Scatter plot container */
+    .scatter-chart {
+      width: 100%;
+      height: 360px;
+    }
+
+    pre {
+      background-color: #f8f9fa;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      body {
+        font-size: 16px !important;
+      }
+
+      .nav-container {
+        padding: 0 1rem;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .nav-links {
+        gap: 1rem;
+      }
+
+      .nav-link {
+        font-size: 1rem !important;
+        padding: 0.5rem 0.75rem;
+      }
+
+      .nav-brand {
+        font-size: 1.5rem !important;
+      }
+
+      .title.is-1.publication-title {
+        font-size: 1.75rem !important;
+      }
+
+      .title.is-3 {
+        font-size: 1.5rem !important;
+      }
+
+      .is-size-5.publication-authors {
+        font-size: 1rem !important;
+      }
+
+      .subtitle {
+        font-size: 1rem !important;
+      }
+
+      .content p {
+        font-size: 1rem !important;
+      }
+
+      .button {
+        font-size: 0.875rem !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🎯 PDB</a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link active">Overview</a>
+        <a href="leaderboard.html" class="nav-link">Leaderboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <h1 class="title is-1 publication-title">
+              Precise Debugging Benchmark: Is Your Model Debugging or Regenerating?
+            </h1>
+            <div class="is-size-5 publication-authors">
+              <span class="author-block">Anonymous Authors</span>
+            </div>
+            <div class="is-size-6 publication-authors" style="margin-top: 0.6rem; color: #6b7280;">
+              <em>Anonymous release for NeurIPS 2026 Datasets &amp; Benchmarks review.
+              Author identities and links to paper / code / data / leaderboard
+              will be added in the camera-ready version.</em>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Teaser Section -->
+  <section class="section" style="padding-top: 1rem;">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <img src="./images/pipeline.png" alt="PDB Pipeline" style="width: 100%; border-radius: 8px;">
+          <p class="teaser-text" style="margin-top: 1.5rem;">
+            <strong>PDB</strong> is an automatic pipeline that converts any coding dataset into a debugging benchmark 
+            with precision-aware evaluation. It generates buggy programs by synthesizing verified atomic bugs and 
+            composing them into multi-bug programs, then evaluates models using <strong>edit-level precision</strong> 
+            and <strong>bug-level recall</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Abstract Section -->
+  <section class="section" id="overview">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Abstract</h2>
+          <div class="content has-text-justified">
+            <p>
+              Unlike code completion, debugging requires localizing faults and applying targeted edits.
+              We observe that frontier LLMs often regenerate correct but over-edited solutions during debugging.
+              To evaluate how far LLMs are from precise debugging, we introduce the <strong>Precise Debugging
+              Benchmarking (PDB)</strong> framework, which automatically converts any coding dataset into a
+              debugging benchmark with precision-aware evaluation.
+            </p>
+            <p>
+              PDB generates buggy programs by synthesizing verified atomic bugs and composing them into multi-bug
+              programs. We define two novel metrics, <span class="hl-prec">edit-level precision</span> and
+              <span class="hl-recall">bug-level recall</span>, which measure how many necessary edits are made
+              and how many bugs are resolved. We release two evaluation benchmarks:
+              <strong>PDB-Single-Hard</strong> (5,751 single-line bug examples) and <strong>PDB-Multi</strong>
+              (256 contiguous 2&ndash;4 line bug examples).
+            </p>
+            <p>
+              Experiments show that frontier models, such as GPT-5.1-Codex and DeepSeek-V3.2-Thinking, achieve
+              <span class="hl-unit">unit-test pass rates above 76%</span> but
+              <span class="hl-prec">precision at or below 45%</span>, even when explicitly instructed to perform
+              minimal debugging. Iterative and agentic debugging strategies do not substantially improve precision
+              or recall, highlighting the need to rethink post-training pipelines for coding models.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dataset Section -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Datasets</h2>
+          <div class="content has-text-justified">
+            <p>
+              We release two evaluation sets built with the PDB generation and evaluation pipeline, both sourced
+              from two existing coding benchmarks:
+              <strong><a href="https://bigcode-bench.github.io/" target="_blank">BigCodeBench</a></strong>
+              (API usage) and
+              <strong><a href="https://livecodebench.github.io/" target="_blank">LiveCodeBench</a></strong>
+              (algorithmic reasoning).
+            </p>
+            <ul>
+              <li>
+                <strong>PDB-Single-Hard</strong> &mdash; 5,751 single-line bug examples, filtered from an initial pool
+                of 7,591 PDB-Single examples to retain only cases that are not easily solved by a quorum of
+                reference models.
+              </li>
+              <li>
+                <strong>PDB-Multi</strong> &mdash; 256 examples where each bug is a contiguous 2&ndash;4 line
+                block, drawn from longer programs (&ge; 35 lines) with an atomicity filter applied to reject
+                compound-dependent bugs.
+              </li>
+            </ul>
+          </div>
+          <div class="columns is-centered">
+            <div class="column is-two-thirds">
+              <div class="has-text-centered">
+                <img src="./images/sankey.png" alt="Data Distribution" style="max-width: 100%; border-radius: 8px;">
+                <p class="figure-caption">
+                  PDB-Single-Hard data distribution: 5,751 examples across source benchmark, bug count (1&ndash;4),
+                  and bug category.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results Section -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Results</h2>
+
+          <div class="key-finding">
+            Model rankings on <span class="hl-prec">debugging precision</span> differ
+            strikingly from rankings on the
+            <span class="hl-unit">unit-test pass rate</span>. This discrepancy persists across both
+            <strong>PDB-Single-Hard</strong> and the multi-line <strong>PDB-Multi</strong> benchmark, 
+            <span class="hl-gap">indicating that increasing bug granularity does not mitigate the gap</span>.
+          </div>
+
+          <p style="font-size: 1.05rem; text-align: center; color: #4b5563; margin: 0.5rem 0 1.25rem;">
+            Scatter plots below: hover for exact numbers. Full tables are on the
+            <a href="leaderboard.html"><strong>Leaderboard</strong></a>.
+          </p>
+
+          <div class="columns is-centered">
+            <div class="column">
+              <h3 style="text-align: center; font-weight: 600; margin-bottom: 0.5rem; color: #1a202c;">
+                PDB-Single-Hard (single-line)
+              </h3>
+              <div id="hard-scatter" class="scatter-chart"></div>
+            </div>
+            <div class="column">
+              <h3 style="text-align: center; font-weight: 600; margin-bottom: 0.5rem; color: #1a202c;">
+                PDB-Multi (multi-line)
+              </h3>
+              <div id="multi-scatter" class="scatter-chart"></div>
+            </div>
+          </div>
+
+          <div class="columns is-centered" style="margin-top: 2rem;">
+            <div class="column">
+              <div class="has-text-centered">
+                <img src="./images/bcb_breakdown.png" alt="BigCodeBench Breakdown" style="width: 100%; border-radius: 8px;">
+                <p class="figure-caption">Bug-count breakdown on PDB-Single-Hard (BigCodeBench).</p>
+              </div>
+            </div>
+            <div class="column">
+              <div class="has-text-centered">
+                <img src="./images/lcb_breakdown.png" alt="LiveCodeBench Breakdown" style="width: 100%; border-radius: 8px;">
+                <p class="figure-caption">Bug-count breakdown on PDB-Single-Hard (LiveCodeBench).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ablation Section -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Ablation Studies</h2>
+
+          <!-- Ablation 1: Freeform vs. minimal debugging -->
+          <div class="ablation-box">
+            <span class="ab-title">Ablation &mdash; Prompting</span>
+            <span class="ab-heading">Freeform vs. minimal debugging.</span>
+            Across all evaluated models, freeform prompting produces a substantial drop in
+            <span class="hl-prec">edit-level precision</span> and
+            <span class="hl-recall">bug-level recall</span>. Even the strongest models, including
+            Claude-Sonnet-4.5 and Qwen3-Coder-480B, achieve less than 60% precision without a
+            minimal-edit constraint; Gemini-2.5-Pro drops by 40% absolute, and GPT-5.1-Codex fails to reach
+            20%. <span class="hl-gap">Prompt-level constraints are necessary but insufficient</span>:
+            while minimal-debug prompts reduce over-editing, they do not fundamentally change the underlying
+            regeneration tendency.
+          </div>
+          <div class="has-text-centered" style="margin-bottom: 2rem;">
+            <img src="./images/ablation_freeform.png" alt="Ablation Freeform" style="max-width: 100%; border-radius: 8px;">
+            <p class="figure-caption">
+              Model performance under minimal-debug vs. freeform prompting.
+            </p>
+          </div>
+
+          <!-- Ablation 2: Iterative and agentic debugging -->
+          <div class="ablation-box">
+            <span class="ab-title">Ablation &mdash; Iteration &amp; agents</span>
+            <span class="ab-heading">Iterative and agentic debugging.</span>
+            Iterative (up to three revision attempts) and agentic (with unit-test &amp; execution
+            feedback) settings consistently improve <span class="hl-unit">unit-test scores</span> and
+            <span class="hl-recall">recall</span> &mdash; but
+            <span class="hl-prec">precision</span> stays flat or degrades. In fact, agentic debugging often
+            underperforms plain iterative debugging in precision, suggesting
+            <span class="hl-gap">additional feedback exacerbates regeneration-oriented strategies</span>.
+            Even Claude-Code, the strongest agentic baseline, only reaches roughly 50% precision.
+          </div>
+          <div class="has-text-centered" style="margin-bottom: 2rem;">
+            <img src="./images/ablation_multirun.png" alt="Ablation Multirun" style="max-width: 100%; border-radius: 8px;">
+            <p class="figure-caption">
+              Model performance under iterative and agentic setups.
+            </p>
+          </div>
+
+          <!-- Ablation 3: Categorical analysis -->
+          <div class="ablation-box">
+            <span class="ab-title">Ablation &mdash; Bug categories</span>
+            <span class="ab-heading">Which defect categories are easiest to repair?</span>
+            With the exception of Gemini-2.5-Pro, which exhibits a relatively uniform
+            <span class="hl-recall">recall</span> of ~70% across all categories, most models show markedly
+            higher recall on <strong>Build/Package/Merge</strong> defects. We hypothesize this advantage
+            arises from the higher prevalence of such defects in pretraining data, making them easier to
+            recognize and repair than algorithmic or boundary-condition faults.
+          </div>
+          <div class="has-text-centered">
+            <img src="./images/starplot.png" alt="Recall by bug category" style="max-width: 60%; border-radius: 8px;">
+            <p class="figure-caption">
+              Recall distribution over the five bug categories.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="content has-text-centered">
+        <p>
+          <em>Anonymous release for NeurIPS 2026 Datasets &amp; Benchmarks review.
+          Contact addresses and citation will be added in the camera-ready version.</em>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // NOTE: [design thought] Two compact precision-vs-unit scatter plots that
+    // mirror the leaderboard's "Plot 2" view. We duplicate the model data here
+    // (rather than fetch from leaderboard.html) to keep the overview page
+    // self-contained for static hosting.
+    const hardData = [
+      { m: "Claude-Sonnet-4.5",       p: 71.8, u: 75.7 },
+      { m: "Gemini-2.5-Pro",          p: 71.4, u: 78.1 },
+      { m: "Qwen3-Coder-480B",        p: 65.8, u: 70.3 },
+      { m: "Kimi-K2-Instruct",        p: 56.6, u: 64.8 },
+      { m: "Grok-Code-Fast",          p: 54.6, u: 58.3 },
+      { m: "Kimi-K2-Thinking",        p: 51.7, u: 74.0 },
+      { m: "DeepSeek-V3.2",           p: 48.4, u: 71.4 },
+      { m: "DeepSeek-V3.2-Thinking",  p: 45.0, u: 79.0 },
+      { m: "GPT-5.1-Codex",           p: 39.7, u: 76.1 },
+    ];
+    const multiData = [
+      { m: "Claude-Sonnet-4.5",       p: 65.9, u: 64.8 },
+      { m: "Qwen3-Coder-480B",        p: 58.2, u: 56.6 },
+      { m: "Gemini-2.5-Pro",          p: 57.8, u: 72.7 },
+      { m: "Kimi-K2-Instruct",        p: 43.4, u: 44.1 },
+      { m: "Grok-Code-Fast",          p: 41.6, u: 41.8 },
+      { m: "Kimi-K2-Thinking",        p: 30.3, u: 71.1 },
+      { m: "DeepSeek-V3.2-Thinking",  p: 30.0, u: 77.3 },
+      { m: "GPT-5.1-Codex",           p: 27.9, u: 77.0 },
+      { m: "DeepSeek-V3.2",           p: 25.5, u: 50.0 },
+    ];
+
+    function renderScatter(domId, data, axisRanges) {
+      const chart = echarts.init(document.getElementById(domId));
+      chart.setOption({
+        tooltip: {
+          trigger: 'item',
+          formatter: (p) => `<strong>${p.data.name}</strong><br/>` +
+                            `Precision: ${p.data.value[0]}%<br/>` +
+                            `Unit: ${p.data.value[1]}%`,
+        },
+        grid: { left: '10%', right: '4%', bottom: '14%', top: '6%', containLabel: true },
+        xAxis: {
+          type: 'value', name: 'Precision (%)', nameLocation: 'middle', nameGap: 32,
+          nameTextStyle: { fontSize: 13, fontWeight: 'bold' },
+          min: axisRanges.p[0], max: axisRanges.p[1],
+          splitLine: { lineStyle: { color: '#e5e7eb', type: 'dashed' } },
+        },
+        yAxis: {
+          type: 'value', name: 'Unit-test (%)', nameLocation: 'middle', nameGap: 40,
+          nameTextStyle: { fontSize: 13, fontWeight: 'bold' },
+          min: axisRanges.u[0], max: axisRanges.u[1],
+          splitLine: { lineStyle: { color: '#e5e7eb', type: 'dashed' } },
+        },
+        visualMap: {
+          show: false, min: axisRanges.p[0], max: axisRanges.p[1], dimension: 0,
+          inRange: { color: ['#ef4444', '#f59e0b', '#eab308', '#84cc16', '#10b981', '#059669'] },
+        },
+        series: [{
+          type: 'scatter',
+          symbolSize: 22,
+          data: data.map(d => ({ name: d.m, value: [d.p, d.u] })),
+          label: {
+            show: true, position: 'top', fontSize: 11, color: '#1f2937',
+            fontWeight: 500, formatter: '{b}',
+          },
+          emphasis: { focus: 'self', label: { fontSize: 12, fontWeight: 'bold' } },
+        }],
+      });
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    renderScatter('hard-scatter',  hardData,  { p: [35, 80], u: [55, 85] });
+    renderScatter('multi-scatter', multiData, { p: [20, 75], u: [40, 82] });
+  </script>
+
+</body>
+
+</html>
